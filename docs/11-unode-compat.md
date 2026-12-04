@@ -22,12 +22,19 @@ but must stay compatible. UNODE repo: https://github.com/realsystem/unode (its c
 | 0x01 | node → receiver | SNODE | Report (`08-node-design.md` §6) |
 | 0x02 | node → receiver | SNODE | Install list |
 | 0x81 | receiver → node | SNODE | Time + next wake reply |
-| 0x10–0x1F | node → receiver | UNODE | Reserved |
-| 0x90–0x9F | receiver → node | UNODE | Reserved |
+| 0x10 | node → receiver | UNODE | Generator report, 26 bytes, **proposed** ([UNODE generator-node.md §9](https://github.com/realsystem/unode/blob/main/docs/generator-node.md)) |
+| 0x11 | node → receiver | UNODE | Pump report, 28 bytes, **proposed** ([UNODE pump-node.md §8](https://github.com/realsystem/unode/blob/main/docs/pump-node.md)) |
+| 0x12–0x1F | node → receiver | UNODE | Reserved |
+| 0x90 | receiver → node | UNODE | Generator reply (UTC now, next heartbeat), **proposed** |
+| 0x91 | receiver → node | UNODE | Pump reply, 11 bytes (boot id and seq echo, UTC now, channel), **proposed** |
+| 0x92–0x9F | receiver → node | UNODE | Reserved |
 | others | — | — | Unassigned; ask before use |
 
 - The POC receiver drops packets that are not type 0x01 or 0x02 (`firmware/receiver/snode-receiver-poc.yaml`):
   VERIFIED by reading the code, not yet by a test. So UNODE packets cannot be mistaken for SNODE data.
+- **UNODE packet rules (proposed, UNVERIFIED until a receiver and a node exist):** byte 0 = type, byte 1 = version, integers little-endian. A receiver accepts only the exact length of a known version and a source MAC on its node list, and drops the rest (the list is a filter, not authentication). Layouts are owned by the UNODE docs linked above; a change to a layout, a type number or these rules is made in both repos together.
+- **Freshness (Autonomy):** the UNODE pump report 0x11 is never resent, so an old state is never replayed; the generator report 0x10 may be resent from a short backlog (flag bit 1) because a stop event must not be lost. HA stamps the arrival time of every report.
+- The UNODE radio link is not authenticated or encrypted yet (open decision in the UNODE node docs). Entities derived from a camera reading, such as the pump controller's lights, are `untrusted` for Autonomy.
 
 ## 4. HA and IDs
 - Node IDs: `snode_<grove>_<nn>` and `unode_<purpose>_<nn>` (CLAUDE.md §3), e.g. `unode_gen_01`, `unode_pump_01`.

@@ -1,0 +1,115 @@
+# SNODE bench sender on a bare XIAO ESP32C3 (USB powered): no RTC, no probe bus, no power gating.
+# Sends the real report packet v1 (type 0x01, docs/08-node-design.md) every ${report_s} s with the probe slots
+# and the soil temperature reported as missing (0x7FFF), so a receiver can be tested before the node hardware exists.
+# Same channel follow as the real node (D31): 3 tries on the saved channel, then channels 1..11 once each.
+# It accepts the receiver reply 0x81 and logs the time it carries. It does not set any clock.
+# NOT the production node: use snode-node-base.yaml for that.
+# Status: written 2026-12-04, compiled and flashed on the bench; the receiver side is separate (see the PR text).
+
+substitutions:
+  node_name: snode-bench-01
+  grove_code: F
+  node_num: "1"
+  receiver_mac: "AA:BB:CC:DD:EE:FF"     # receiver Wi-Fi MAC
+  report_s: "120"
+
+esphome:
+  name: ${node_name}
+
+esp32:
+  board: seeed_xiao_esp32c3
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+espnow:
+  id: en
+  channel: 1                 # required without Wi-Fi; the script changes it (channel follow)
+  auto_add_peer: false
+  peers:
+    - ${receiver_mac}
+  on_broadcast:
+    - lambda: |-
+        if (size < 11 || data[0] != 0x81) return;
+        if (data[1] != '${grove_code}' || data[2] != ${node_num}) return;
+        uint32_t now = (uint32_t) data[3] | ((uint32_t) data[4] << 8) | ((uint32_t) data[5] << 16) | ((uint32_t) data[6] << 24);
+        uint32_t next = (uint32_t) data[7] | ((uint32_t) data[8] << 8) | ((uint32_t) data[9] << 16) | ((uint32_t) data[10] << 24);
+        ESP_LOGI("snode", "reply 0x81: UTC now %u, next wake %u", (unsigned) now, (unsigned) next);
+
+globals:
+  - id: seq
+    type: uint16_t
+    restore_value: true
+    initial_value: '0'
+  - id: cur_ch
+    type: uint8_t
+    restore_value: true
+    initial_value: '1'
+  - id: pkt
+    type: std::vector<uint8_t>
+  - id: send_ok
+    type: bool
+    initial_value: 'false'
+  - id: attempt
+    type: uint8_t
+    initial_value: '0'
+  - id: try_ch
+    type: uint8_t
+    initial_value: '1'
+
+interval:
+  - interval: ${report_s}s
+    then:
+      - script.execute: report
+  - interval: 5s              # one report soon after boot
+    then:
+      - if:
+          condition:
+            lambda: 'return id(seq) == 0 && !id(send_ok);'
+          then:
+            - script.execute: report
+
+script:
+  - id: report
+    mode: single
+    then:
+      - lambda: |-
+          auto &p = id(pkt);
+          p.assign(64, 0);
+          p[0] = 0x01; p[1] = 1; p[2] = '${grove_code}'; p[3] = ${node_num};
+          uint16_t s = ++id(seq);
+          p[4] = s & 0xFF; p[5] = s >> 8;
+          p[10] = 0x01;                 // flags: b0 = time invalid (no RTC on the bench board)
+          p[14] = 0xFF; p[15] = 0x7F;   // soil temperature missing
+          p[16] = 20;
+          for (int i = 0; i < 20; i++) { p[17 + 2 * i] = 0xFF; p[18 + 2 * i] = 0x7F; }   // all slots missing
+          if (id(cur_ch) < 1 || id(cur_ch) > 11) id(cur_ch) = 1;
+          id(send_ok) = false; id(attempt) = 0;
+      - while:
+          condition:
+            lambda: 'return !id(send_ok) && id(attempt) < 13;'
+          then:
+            - lambda: |-
+                uint8_t ch;
+                if (id(attempt) < 3) ch = id(cur_ch);
+                else { ch = id(attempt) - 2; if (ch >= id(cur_ch)) ch++; }
+                id(try_ch) = ch;
+                id(en).set_channel_from_action(ch);
+                id(pkt)[11] = ch;
+            - espnow.send:
+                address: ${receiver_mac}
+                data: !lambda 'return std::vector<uint8_t>(id(pkt).begin(), id(pkt).begin() + 57);'
+                wait_for_sent: true
+                continue_on_error: true
+                on_sent:
+                  - lambda: 'id(send_ok) = true;'
+            - lambda: 'id(attempt) += 1;'
+      - lambda: |-
+          if (id(send_ok)) {
+            if (id(try_ch) != id(cur_ch)) { ESP_LOGI("snode", "channel follow: %u -> %u", id(cur_ch), id(try_ch)); id(cur_ch) = id(try_ch); }
+            ESP_LOGI("snode", "report #%u acknowledged on channel %u", (unsigned) id(seq), (unsigned) id(try_ch));
+          } else {
+            ESP_LOGW("snode", "report #%u: no acknowledgement on any channel", (unsigned) id(seq));
+          }

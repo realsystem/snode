@@ -3,7 +3,7 @@
 # Probes: powered bus O2, protocol v1 (docs/10-bus-protocol.md), one UART per row bus.
 # Each node file sets the substitutions below, the two snode_bus slot lists, and includes this file
 # (see snode_f_01.yaml).  Substitutions: node_name, grove_code (F/B/S), node_num, receiver_mac
-# Status: written without compiling. UNVERIFIED until the first compile and bench tests T2/T3/T4b.
+# Status: compiles (ESPHome, 2026-12-07; espnow channel and array initialisers fixed). Bench tests T2/T3/T4b with real hardware still UNVERIFIED.
 
 esphome:
   name: ${node_name}
@@ -76,6 +76,7 @@ deep_sleep:            # fallback only: used if power was not cut after HOLD was
 espnow:
   id: en
   auto_add_peer: false
+  channel: 1
   peers:
     - ${receiver_mac}
   on_broadcast:
@@ -105,14 +106,14 @@ globals:
   - id: backlog           # up to 4 unsent packets x 64 bytes
     type: std::array<uint8_t, 256>
     restore_value: true
-    initial_value: '{}'
+    initial_value: 'std::array<uint8_t, 256>{}'
   - id: backlog_n
     type: uint8_t
     restore_value: true
     initial_value: '0'
   - id: pkt
     type: std::array<uint8_t, 64>
-    initial_value: '{}'
+    initial_value: 'std::array<uint8_t, 64>{}'
   - id: pkt_len
     type: uint8_t
     initial_value: '0'

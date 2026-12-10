@@ -6,14 +6,14 @@ but must stay compatible. UNODE repo: https://github.com/realsystem/unode (its c
 
 ## 1. Independence
 - SNODE never depends on UNODE (already D30, option E6: a UNODE may host the receiver, as an option only).
-- UNODE never requires the SNODE receiver. It may use it when it exists.
+- Since 2026-12-05 both projects use one receiver, the UNODE receiver. SNODE does not need UNODE nodes, only that receiver or one that speaks the same packets.
 - Hardware (owner, 2026-12-04; UNODE copy: `docs/boards.md`): the owner's 3 ESP32-C3 boards go to the receiver, the UNODE generator node and an SNODE sender (no spare for a second SNODE yet). ESP32-CAM x2 are for the UNODE camper and pump nodes, ESP32-C5 x3 for Wi-Fi Guard and other independent projects, ESP8266 x3 for UNODE POC jobs. The receiver is one C3 in the trailer, called "unode" by the owner (it serves the other nodes). The UNODE generator node is a sender like an SNODE. More C3 boards are bought later. SNODE still does not depend on UNODE.
 
 ## 2. Shared radio path
 - UNODE will report over ESP-NOW to the SNODE receiver (N2), using the same channel follow (D31) (owner, round 29). LoRa is deferred until both projects are field-tested. SNODE still does not depend on UNODE.
 - UNODE pump node is about 90 m from the trailer; SNODE's worst case is 105 m (R6). Whether it
   reaches is UNVERIFIED: use the T9/T12 walk-test method at the UNODE pump node.
-- The SNODE receiver POC has no UNODE handling. Since 2026-12-04 a separate UNODE receiver (UNODE repo: `esphome/unode-receiver.yaml`, `docs/receiver.md`) handles `0x10` and replies `0x90`; it does not handle the SNODE packets. The two firmwares are not merged yet (open).
+- **One receiver (bench-verified 2026-12-05 to 2026-12-07):** the UNODE receiver (UNODE repo: `esphome/unode-receiver.yaml`, `docs/receiver.md`, path: `docs/data-path.md`) handles `0x10` (reply `0x90`) and the SNODE `0x01`/`0x02` (reply `0x81`). The SNODE receiver POC is retired; it stays in `firmware/receiver/` as a bench tool only.
 
 ## 3. Packet namespace (byte 0 = type, byte 1 = version)
 
@@ -30,15 +30,14 @@ but must stay compatible. UNODE repo: https://github.com/realsystem/unode (its c
 | 0x92–0x9F | receiver → node | UNODE | Reserved |
 | others | — | — | Unassigned; ask before use |
 
-- The POC receiver drops packets that are not type 0x01 or 0x02 (`firmware/receiver/snode-receiver-poc.yaml`):
-  VERIFIED by reading the code, not yet by a test. So UNODE packets cannot be mistaken for SNODE data.
+- The UNODE receiver accepts each type only from its listed MAC and at its exact length, and counts the rest as rejected, so UNODE packets cannot be mistaken for SNODE data (the retired POC receiver dropped types other than 0x01 and 0x02).
 - **UNODE packet rules (bench-verified for `0x10` and `0x90` with one node and one receiver; the rest proposed, UNVERIFIED):** byte 0 = type, byte 1 = version, integers little-endian. A receiver accepts only the exact length of a known version and a source MAC on its node list, and drops the rest (the list is a filter, not authentication). Layouts are owned by the UNODE docs linked above; a change to a layout, a type number or these rules is made in both repos together.
 - **Freshness (Autonomy):** the UNODE pump report 0x11 is never resent, so an old state is never replayed; the generator report 0x10 may be resent from a short backlog (flag bit 1) because a stop event must not be lost. HA stamps the arrival time of every report.
 - The UNODE radio link is not authenticated or encrypted yet (open decision in the UNODE node docs). Entities derived from a camera reading, such as the pump controller's lights, are `untrusted` for Autonomy.
 
 ## 4. HA and IDs
 - Node IDs: `snode_<grove>_<nn>` and `unode_<purpose>_<nn>` (CLAUDE.md §3), e.g. `unode_gen_01`, `unode_pump_01`.
-- HA events: SNODE uses `esphome.snode_report` and `esphome.snode_install`. `esphome.unode_report` stays reserved for UNODE packets forwarded by a receiver that uses the ESPHome native API. The UNODE receiver forwards over MQTT instead (topic `unode/<purpose>_<nn>/report` and MQTT discovery).
+- Transport to HA: MQTT only. The HA events `esphome.snode_report`, `esphome.snode_install` and `esphome.unode_report` are not produced. SNODE: topic `unode/snode_f_01/report` (JSON with the raw array, -1 = missing) and `unode/snode_f_01/install`; entities by MQTT discovery. UNODE: `unode/<purpose>_<nn>/report`.
 - Entity pattern for UNODE in iteration 2: `sensor.battery_unode_<id>`, `binary_sensor.online_unode_<id>`.
   UNODE iteration 1 is MQTT over Wi-Fi with discovery names; aligning them is a UNODE open item.
 

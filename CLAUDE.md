@@ -73,8 +73,10 @@ is the only reliable memory.
 - Raw reading (before calibration): `sensor.soil_raw_f03_17`
 - Soil temperature (one per SNODE): `sensor.soil_temp_snode_f_01`
 - Battery: `sensor.battery_snode_f_01`
-- Frozen-soil flag: `binary_sensor.soil_frozen_snode_f_01`
+- Frozen-soil flag: `binary_sensor.soil_frozen_snode_f_01` (derived in HA from the soil temperature; the receiver does not create it)
 - Online status: `binary_sensor.online_snode_f_01`
+- Node stats (from the receiver): `sensor.snode_f_01_wake`, `_clock`, `_rssi`, `_channel`, `_seq`, `_probes`, `_slots`
+- Path to HA: MQTT through the UNODE receiver, not HA events (UNODE repo `docs/data-path.md`). Names created by the receiver: battery, soil temp, online and the stats; per-tree raw, moisture and frozen come from an HA package (this repo, not built).
 
 ### Calibration
 All calibration values (dry/wet raw counts per probe) live in one file:

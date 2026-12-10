@@ -1,6 +1,6 @@
 # Slot -> tree ID and probe serial for every SNODE. Used by HA (raw -> tree entities) and to fill node files.
 # Slots: A01-A10 = row A bus, B01-B10 = row B bus, in order of the report packet (docs/08-node-design.md),
-# slot 1 = nearest the node. Serial = 32-bit probe serial from the label or the install event (esphome.snode_install).
+# slot 1 = nearest the node. Serial = 32-bit probe serial from the label or the install list (MQTT topic unode/snode_f_01/install).
 nodes:
   snode_f_01:
     slots:

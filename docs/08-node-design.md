@@ -3,7 +3,7 @@
 Status: draft for the bench POC (Phase 1–2). Every value is UNVERIFIED until bench tests T2, T3 and T4b pass.
 v0.2 (round 25): probes on the powered bus O2 (design log D35, D38, D39); protocol in `10-bus-protocol.md`.
 Sources: design log D11, D22, D23, D29, D31, D33 and research notes S25, S26, S52–S55, S58, S75.
-Firmware: `firmware/node/` (node), `firmware/components/rv3028/` (RTC), `firmware/receiver/snode-receiver-poc.yaml` (POC receiver).
+Firmware: `firmware/node/` (node), `firmware/components/rv3028/` (RTC), `firmware/receiver/snode-receiver-poc.yaml` (retired POC receiver; the receiver in use is the UNODE receiver, UNODE repo `docs/data-path.md`).
 
 ## 1. Block diagram
 
@@ -36,7 +36,7 @@ Firmware: `firmware/node/` (node), `firmware/components/rv3028/` (RTC), `firmwar
 5. The receiver replies with UTC time and the next wake time. The node corrects its RTC if it is more than 2 s off, then sends any stored unsent reports (up to 4).
 6. The node sets the next alarm and clears the alarm flag (INT released), saves its state to flash, then releases HOLD. Power is cut.
 - No reply: the node keeps a 12 h rhythm from its last schedule. No valid time (first start or after a battery swap): it retries every hour until a receiver answers.
-- Wake button: hold for 2 s. Install mode: the node searches each bus for probe serials (DISCOVER) and sends one install packet per bus (HA event `esphome.snode_install`), then a report every 10 s for 2 minutes (flag bit 2), so readings can be checked in HA while installing.
+- Wake button: hold for 2 s. Install mode: the node searches each bus for probe serials (DISCOVER) and sends one install packet per bus (MQTT topic `unode/snode_f_01/install`), then a report every 10 s for 2 minutes (flag bit 2), so readings can be checked in HA while installing.
 - Watchdog: power is cut after 25 s, or 3 minutes in install mode, whatever the firmware is doing. If power is still on 3 s after HOLD is released (a fault), the node falls back to ESP32 deep sleep for 1 h.
 
 ## 3. Schematic (netlist form)
@@ -111,8 +111,8 @@ Off-state draw: U3 45 nA + U1 25 nA + U2 ≤ 100 nA ≈ 0.17 µA max (unchanged 
 
 Receiver reply (broadcast): `0x81, grove, node number, UTC now (4 bytes), next wake UTC (4 bytes)`.
 
-Install packet (install mode, one per bus): `0x02, version 1, grove, node number, bus 'A'/'B', count (bit 7 = more than 10 found), serials (4 bytes each, up to 10)`. Receiver → HA event `esphome.snode_install` with node, bus and serials (comma-separated hex).
-Receiver → HA: event `esphome.snode_report` with node ID (e.g. `snode_f_01`), seq, flags, channel, battery_mv, soil_temp, raw (comma list, `na` = missing), rssi. Slot → tree ID mapping: `config/probes.yaml`. HA turns raw into % with `config/calibration.yaml` (see `06-ha-note.md`).
+Install packet (install mode, one per bus): `0x02, version 1, grove, node number, bus 'A'/'B', count (bit 7 = more than 10 found), serials (4 bytes each, up to 10)`. Receiver → HA over MQTT (`unode/snode_f_01/install`) with node, bus and serials.
+Receiver → HA: MQTT topic `unode/snode_f_01/report` (JSON; the original design was the event `esphome.snode_report`) with node ID (e.g. `snode_f_01`), seq, flags, channel, battery_mv, soil_temp, raw (comma list, `na` = missing), rssi. Slot → tree ID mapping: `config/probes.yaml`. HA turns raw into % with `config/calibration.yaml` (see `06-ha-note.md`).
 
 ## 7. Variant A (solar) changes, not designed in detail yet
 - Storage: 10 F supercapacitor charged by a BQ25570 (D28). RTC from the capacitor (1.1–5.5 V).

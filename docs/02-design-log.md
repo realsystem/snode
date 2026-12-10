@@ -610,4 +610,10 @@ Full record: `docs/poc-espnow-bench.md`. Two ESP32-CAM boards (sender, receiver 
 - No shared hardware: the ESP32-C3 order is for SNODE only.
 - UNODE reuses SNODE's power terms: its pump node is solar only, its generator node battery only (owner follow-up). UNODE reuses SNODE designs where they fit; SNODE work stays independent of UNODE.
 
+### D46 One receiver and one path to HA (owner, 2026-12-07)
+- The receiver in use is the UNODE receiver (`unode-rx-01`, UNODE repo `esphome/unode-receiver.yaml`). It serves SNODE packets 0x01/0x02 (reply 0x81) and UNODE packets 0x10 (reply 0x90). The SNODE receiver POC is retired (kept as a bench tool).
+- The path to HA is MQTT, not HA events: `unode/snode_f_01/report` (JSON, raw array with -1 = missing), `unode/snode_f_01/install`, discovery entities with expiry. `esphome.snode_report`, `esphome.snode_install` and `esphome.unode_report` are not produced. This is what was bench-tested and flashed (bare-C3 SNODE sender, 2026-12-05 to 2026-12-07); D45's reservation of the event is superseded.
+- The receiver creates only the node-level entities (battery, soil temperature, online, stats). The per-tree `soil_raw_*`, `soil_moisture_*` and the frozen flag come from an HA package in this repo (not built; needs real probes).
+- Still UNVERIFIED: real probes and RTC, install list, resend of stored reports, unknown-MAC rejection, the 05:00/17:00 schedule over a day.
+
 HA side: see `docs/06-ha-note.md`. Spec: `docs/04-spec.md`. POC: `docs/05-poc-plan.md`.

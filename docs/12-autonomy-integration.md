@@ -16,7 +16,7 @@ UNODE has the matching note (`docs/autonomy-integration.md` in the UNODE repo); 
 - `sensor.soil_raw_<tree id>` raw moisture count per probe (uncalibrated: calibration is HA's job).
 - `sensor.soil_temp_snode_<id>` soil temperature in degrees C.
 - Battery or supercapacitor voltage per SNODE, RSSI, report time.
-- Events `esphome.snode_report` / `esphome.snode_install` (install events are setup only, not observations).
+- MQTT topics `unode/snode_f_01/report` / `install` (install lists are setup only, not observations); the HA events of the original design are not produced.
 
 ## Rules a reading must follow
 1. **Fresh or invalid.** A SNODE reports only at wake times. HA entities must go unavailable when a report is overdue (expected

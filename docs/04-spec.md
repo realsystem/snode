@@ -125,7 +125,7 @@ Full plan with pass/fail criteria: `05-poc-plan.md`.
 | T9 | Field walk test from the farthest corner, direct Wi-Fi (N1) and ESP-NOW (N2). Status: N2 partly covered by the site range test (D48, bench sender, 3 min at the worst spot); N1 not measured | Which radio path; RSSI margin at 0.3 m node antenna |
 | T10 | Field cluster run, at least 3 weeks | Delivery rate, alerts, battery trend |
 | T12 | Optional ESP-NOW range test: ESP32-CAM sender, ESP32-CAM receiver on farm Wi-Fi. Desk and home walk tests done (D47); site range test done in part (D48); router-channel-change test and 30 min at the worst spot open | ESP-NOW RSSI and loss per spot; channel follow (D31) |
-| T11 | Site survey (next visit): soil sample, trench test, early Wi-Fi RSSI, router check. Radio part: ESP-NOW check (item 4b) done in part (D48); direct Wi-Fi check (item 4) not done | Inputs for T1, T6, T9 and D30 |
+| T11 | Site survey (next visit): soil sample, trench test, early Wi-Fi RSSI, router check. Radio part: ESP-NOW check (item 4b) done in part (D48); item 4 counted as done by the owner's decision (the ESP-NOW check; no direct Wi-Fi N1 data) | Inputs for T1, T6, T9 and D30 |
 
 ## 6. BOM (cited parts only, prices seen 2026-11-24)
 

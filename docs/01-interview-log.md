@@ -493,8 +493,9 @@ Corrections to the owner's report, found by the check (the spot table matches th
 Owner's notes (from the report): single reports vary 10-15 dB at every outdoor spot, so use medians; B was called 100 ft first and 150 ft on return (same spot, estimates inconsistent); B and S tree IDs not given, S distance not measured; the first report after the sender restart reused seq 4389; laptop-to-sender distance, antenna orientation and body position not verified; the shadow spot had the lowest median but no loss; the worst-spot run was at B because B had the weakest single report at the time.
 
 Result: D48 (and updates to D18, D30, D31, D46), spec and POC checklist updated. The desk-test entry formerly numbered D46 is now D47 (two entries used D46).
-Open questions to the owner:
-1. When did the sender leave each spot (F, B, S, shadow), and was the S reading at the far corner of S or in front of the trailer?
-2. What happened at 02:49 PM, when all four entities went unavailable for 6 min (sender reflash, receiver restart, something in HA)?
-3. Was the bench XIAO's external antenna attached, and how far was the laptop from the sender?
-4. T11 item 4 is the direct Wi-Fi (N1) walk test; the site visit ran only the ESP-NOW check (4b). Should item 4 stay open?
+Owner's answers:
+1. Hard to say when the sender left each spot, so the stay times stay unknown. S is in front of the trailer, near the fence on the side of the property, with direct line of sight to the trailer. It is not described as a far corner (UNVERIFIED whether it is the farthest S point).
+2. The gap at 02:49 PM was a restart (owner; which device restarted was not stated).
+3. The XIAO's external antenna was attached. The laptop was in the backpack and the sender was on the end of the USB cable (cable length and sender-to-body distance not given).
+4. The ESP-NOW check counts as T11 item 4 (owner decision). It gives no direct Wi-Fi (N1) data; N1 stays UNVERIFIED.
+Open: which device restarted at 02:49 PM: the sender, the receiver or HA?

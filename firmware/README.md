@@ -2,7 +2,7 @@
 
 | File | Board | Test | Purpose |
 |---|---|---|---|
-| `esp8266-walktest.yaml` | NodeMCU (ESP8266) | T11, T1 | Direct Wi-Fi walk test (RSSI, channel, connect times, cycle success rate); A0 sensor drift logger |
+| `esp8266-walktest.yaml` | NodeMCU (ESP8266) | T1 only (T11 now uses the ESP32-C3 bench sender) | Direct Wi-Fi walk test (RSSI, channel, connect times, cycle success rate); A0 sensor drift logger |
 | `espnow-tx-esp32cam.yaml` | ESP32-CAM | T12 (optional) | ESP-NOW field sender (use this one): counter every 10 s, LED flash on acknowledgement, channel follow |
 | `espnow-tx-esp8266.yaml` | NodeMCU (ESP8266) | — | Compiles, but its unicast packets got no acknowledgement from the ESP32 receiver (UNVERIFIED cause). Not for range tests |
 | `espnow-rx-esp32cam.yaml` | ESP32-CAM | T12 (optional) | ESP-NOW receiver on the farm Wi-Fi: counter, RSSI, sender channel → HA |

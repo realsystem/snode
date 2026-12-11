@@ -459,3 +459,9 @@ Context: in the UNODE thread the owner asked whether SNODE's two power ideas (so
 Result: D45, `docs/11-unode-compat.md` (reserved UNODE packet types and event name, shared power terms, IDs).
 4. Owner (follow-up): UNODE generator node is battery only. Minimize work for both projects and reuse ideas and findings.
 5. Owner (follow-up): UNODE uses ESP-NOW to the SNODE receiver; LoRa later, after field tests of both projects. UNODE generator node wakes by ESP32-C3 deep sleep with GPIO level wake (UNODE option G1).
+
+## Round 30 — site visit (T11 checklist)
+
+1. Owner: the ESP8266 walk test is old; the ESP32-C3 is used now.
+
+Result: T11 item 4 in `docs/07-poc-tests.md` now uses the XIAO C3 bench sender (`firmware/node/snode_bench_c3.yaml`) with the C3 UNODE receiver in the trailer; RSSI, channel and lost reports are read from the receiver's `sensor.snode_f_01_*` stats. Direct Wi-Fi (N1) is checked with a phone Wi-Fi analyzer (optional). The old item 4b is merged into item 4. `esp8266-walktest.yaml` is kept for T1 only.

@@ -459,3 +459,42 @@ Context: in the UNODE thread the owner asked whether SNODE's two power ideas (so
 Result: D45, `docs/11-unode-compat.md` (reserved UNODE packet types and event name, shared power terms, IDs).
 4. Owner (follow-up): UNODE generator node is battery only. Minimize work for both projects and reuse ideas and findings.
 5. Owner (follow-up): UNODE uses ESP-NOW to the SNODE receiver; LoRa later, after field tests of both projects. UNODE generator node wakes by ESP32-C3 deep sleep with GPIO level wake (UNODE option G1).
+
+## Round 30 — site visit: radio range test
+
+Source: the owner's report and raw HA log in the farm automation repo (`docs/range-test/`). Times are PST, times of day only. Claude recomputed every number from the raw log; the tables here use the log values.
+Setup: UNODE receiver (ESP32-C3) in the trailer, MQTT to HA. Sender: bench XIAO ESP32-C3 (`firmware/node/snode_bench_c3.yaml`, report every 10 s), USB from a laptop, held 0.3 m above the ground. HA logger read `sensor.snode_f_01_seq`, `_rssi`, `_channel` and `binary_sensor.online_snode_f_01` about every 5 s. The first 2 reports after each spot mark are dropped as settling (owner's rule). Distances are as told by the tester, in feet; some are not in the raw log.
+
+| Spot | Distance (tester) | Reports | RSSI min / median / max (dBm) | Ch | seq first-last | Lost |
+|---|---|---|---|---|---|---|
+| Trailer baseline | 1 m | 3 | -40 / -39 / -35 | 3 | 4258-4260 | 0 |
+| F10-01 | 300 ft (not in the log) | 5 | -77 / -75 / -72 | 3 | 4280-4284 | 0 |
+| B (tree not given) | 100 ft (not in the log) | 5 | -88 / -76 / -71 | 3 | 4307-4311 | 0 |
+| S (tree not given), in front of the trailer, no obstruction | not measured | 5 | -84 / -74 / -69 | 3 | 4325-4329 | 0 |
+| Shadow: behind a metal fence near the big shed | 100 ft | 5 | -85 / -82 / -81 | 3 | 4346-4350 | 0 |
+| Worst spot: B again | 150 ft | 20 | -86 / -80 / -73 | 3 | 4362-4381 | 0 (20 of 20 = 100 %) |
+| Worst spot, all reports before the sender was unplugged | 150 ft | 28 | -88 / -80 / -73 | 3 | 4362-4389 | 0 (28 of 28) |
+
+Whole log (VERIFIED): seq 4251-4398, 148 reports, all received; the only gap is seq 4249-4250 while all four entities were unavailable (02:49 PM to 02:55 PM, 6 min 8 s), before the 10 s sender was running. Channel 3 in every report. Weakest single report -91 dBm (seq 4316, 03:06:10 PM, at B).
+Recovery: sender USB unplugged 10 s: first report back 24 s after the "go" mark (poll about 5 s; replug time not captured), channel 3, online flag stayed on, first report repeated seq 4389. Not measured: receiver unplugged 60 s; router (Starlink) channel change; phone Wi-Fi analyzer.
+The 30 min run at the worst spot was not done; the run was 3 min 10 s (20 reports), or 5 min (28 reports) up to the unplug.
+
+Corrections to the owner's report, found by the check (the spot table matches the log):
+
+| Field | Report | Log |
+|---|---|---|
+| Weakest RSSI | -89 dBm (3:19:02 PM, after the sender restart) | -91 dBm (seq 4316, 03:06:10 PM, B); also -90 (seq 4300, 03:03:31 PM, between F and B) |
+| Earlier 1 m baseline (120 s sender) | 2 reports, -31 and -30 | -31 and -30 are seq 4245-4246, the settling reports; after dropping them: seq 4247-4248, -32 and -31 |
+| Weak-radio argument | -85 "risks false alarms" | with the rule as built (below -85, 3 in a row) the longest run was 2: no alarm; 13 of 148 reports were below -85 |
+| HA lost-report counter 2 | "not attributed to a spot" (value not in the log) | the log has exactly 2 missing numbers, 4249-4250, in the unavailable period; UNVERIFIED that these are the 2 |
+| Distances F10-01 300 ft, B 100 ft | given as spot data | not in the log (only the shadow 100 ft and worst 150 ft marks carry a distance) |
+| 5 reports per spot | used for every spot | the log has more at each spot (baseline 9, F 17, B 14, S 11, shadow 14); there is no "left the spot" mark, so the real stay is unknown |
+
+Owner's notes (from the report): single reports vary 10-15 dB at every outdoor spot, so use medians; B was called 100 ft first and 150 ft on return (same spot, estimates inconsistent); B and S tree IDs not given, S distance not measured; the first report after the sender restart reused seq 4389; laptop-to-sender distance, antenna orientation and body position not verified; the shadow spot had the lowest median but no loss; the worst-spot run was at B because B had the weakest single report at the time.
+
+Result: D48 (and updates to D18, D30, D31, D46), spec and POC checklist updated. The desk-test entry formerly numbered D46 is now D47 (two entries used D46).
+Open questions to the owner:
+1. When did the sender leave each spot (F, B, S, shadow), and was the S reading at the far corner of S or in front of the trailer?
+2. What happened at 02:49 PM, when all four entities went unavailable for 6 min (sender reflash, receiver restart, something in HA)?
+3. Was the bench XIAO's external antenna attached, and how far was the laptop from the sender?
+4. T11 item 4 is the direct Wi-Fi (N1) walk test; the site visit ran only the ESP-NOW check (4b). Should item 4 stay open?

@@ -455,7 +455,7 @@ Concept: the probe blade is the PCB. Copper electrode traces on the blade are th
 | Probe fault | No answer from a probe, or raw value outside the calibrated range, for 2 readings |
 | Node offline | No report for 25 h |
 | Battery / storage low | Variant B: pack voltage below the POC-derived threshold. Variant A: capacitor voltage at wake below threshold |
-| Weak radio | RSSI below the threshold set in the walk test, 3 readings in a row |
+| Weak radio | RSSI below -85 dBm, 3 readings in a row (proposed from the site range test, D48; UNVERIFIED for the real node) |
 - **Irrigation interlock:** HA must not open an OpenSprinkler zone when that zone is frozen or its data is older than 25 h.
 
 ## Receiver
@@ -470,6 +470,7 @@ Concept: the probe blade is the PCB. Copper electrode traces on the blade are th
   3. With no acknowledgement, it tries channels 1–11 (US) once each. When one is acknowledged, it saves it.
 - This is a known method: nodes iterate through all channels, sending to the hub until one is acknowledged (ThingPulse; Espressif forum, S74).
 - Cost (UNVERIFIED, POC T3): a full scan is about 11 short sends, a fraction of a second, and happens only after the router changes channel.
+- Site test (D48): the bench sender stayed on channel 3 for the whole test, with no hop (VERIFIED, log). After a sender restart it came back on channel 3 about 24 s after the unplug. Its first report after the restart repeated the last sequence number (4389), so a sequence repeat or reset after a restart must not be counted as loss. Channel follow after a router channel change was not tested.
 - ESPHome: a node with no Wi-Fi can change its ESP-NOW channel (`espnow.set_channel`, S68). Scan logic is a short script/lambda (bench test T3).
 - Fallback **two-chip receiver**: one ESP32 does ESP-NOW on a fixed channel and passes packets over a short UART link to a second ESP32 on Wi-Fi (community pattern, S68). Works with any router; costs one extra board.
 
@@ -483,6 +484,7 @@ Concept: the probe blade is the PCB. Copper electrode traces on the blade are th
 | E6: UNODE as the receiver (optional) | A UNODE near the trailer | UNODE runs the receiver function as an extra feature; SNODE never depends on it. | As its uplink |
 | E7: two-chip receiver | Routers that change channel often | As above (fallback). | None |
 - Direct Wi-Fi (N1) needs no receiver and no channel handling at all; it is tested first (T9).
+- Site test (D48): E1 (Wi-Fi receiver, automatic router channel) worked at the site with the UNODE receiver in the trailer: 148 of 148 consecutive reports at six spots, 0 radio loss (VERIFIED, log). The receiver's own channel is not in the log (UNVERIFIED); the router's channel was not changed (UNVERIFIED for E1 with a changing channel).
 
 ### Notes
 - The trailer is fiberglass, which passes 2.4 GHz with little loss (UNVERIFIED; check in the walk test). The receiver ESP32 can stay inside, with a short coax to the roof antenna.
@@ -585,16 +587,18 @@ Rule: if the PCB antenna meets the link margin at the farthest grove corner in T
 1. When you're ready: next step is probe firmware for the PY32 (hardware layer + protocol v1), or the final receiver.
 2. 16/2 wire: OK to require pure copper (no CCA) in the spec? It narrows the Amazon choices but protects the buried clamps.
 3. ESP32-CAM type and USB adapter (deferred by owner).
-4. Field node board (D44): decide after T11 item 4 and T12. Needs a cited SuperMini price first.
+4. Field node board (D44): decide after T11 item 4 and T12. Needs a cited SuperMini price first. The site data in D48 is from a bare XIAO whose antenna state is not recorded, so it does not yet answer the PCB-antenna question.
 5. Bench meter: make and model (T2 needs ≤ 1 µA resolution)?
 6. Can the owner solder SOT-23 parts onto adapters, or are ready modules needed?
 7. HA for the bench: home HA, the trailer HA over Starlink, or USB logs only until the next visit?
 8. 3xAA holder: on hand, or find and price one?
-9. ESP-NOW (D46): when to run the home walk test and the router-channel-change test; scan time on the real node vs the 25 s watchdog.
+9. ESP-NOW (D47, D48): the home walk test is done (`poc-espnow-bench.md`) and the site range test is done in part (D48). Still open: router-channel-change test, 30 min at the worst spot, the real node (case, antenna), scan time on the real node vs the 25 s watchdog.
+10. Site range test (D48), questions to the owner: (a) when did the sender leave each spot (the log has no end marks) and was the S reading at the far corner of S or in front of the trailer; (b) what happened at 02:49 PM when all four entities went unavailable for 6 min; (c) was the bench XIAO's external antenna attached, and how far was the laptop from the sender; (d) does the ESP-NOW check count as T11 item 4, or should the direct Wi-Fi walk test (N1) still be run.
 
 Closed in round 27: AliExpress counts as US-available; bench probe MCU = PY32F002A (D42); Amazon check (D43).
 
-### D46 ESP-NOW desk test, T12 desk part (owner, 2026-11-26)
+### D47 ESP-NOW desk test, T12 desk part (owner, 2026-11-26)
+(Renumbered from D46: the entry "D46 One receiver and one path to HA" below was added later under the same number.) Home walk test and sender v2 results: `docs/poc-espnow-bench.md`.
 Full record: `docs/poc-espnow-bench.md`. Two ESP32-CAM boards (sender, receiver joined to the home router), 1–3 m apart.
 - **VERIFIED:** channel follow works against a receiver on the router's Wi-Fi (D30 E1/D31): 361 of 361 packets over 1 h, RSSI −59 to −45 dBm.
 - **VERIFIED:** a receiver restart costs 1 packet; the sender recovers by itself in about 22 s with no channel hop (a hop needs 2 no-acks in a row).
@@ -614,6 +618,19 @@ Full record: `docs/poc-espnow-bench.md`. Two ESP32-CAM boards (sender, receiver 
 - The receiver in use is the UNODE receiver (`unode-rx-01`, UNODE repo `esphome/unode-receiver.yaml`). It serves SNODE packets 0x01/0x02 (reply 0x81) and UNODE packets 0x10 (reply 0x90). The SNODE receiver POC is retired (kept as a bench tool).
 - The path to HA is MQTT, not HA events: `unode/snode_f_01/report` (JSON, raw array with -1 = missing), `unode/snode_f_01/install`, discovery entities with expiry. `esphome.snode_report`, `esphome.snode_install` and `esphome.unode_report` are not produced. This is what was bench-tested and flashed (bare-C3 SNODE sender, 2026-12-05 to 2026-12-07); D45's reservation of the event is superseded.
 - The receiver creates only the node-level entities (battery, soil temperature, online, stats). The per-tree `soil_raw_*`, `soil_moisture_*` and the frozen flag come from an HA package in this repo (not built; needs real probes).
+- Site test (D48): the bench sender -> UNODE receiver -> MQTT -> HA path delivered every report at the site (VERIFIED, log): `sensor.snode_f_01_seq`, `_rssi`, `_channel` and `binary_sensor.online_snode_f_01` updated as expected.
 - Still UNVERIFIED: real probes and RTC, install list, resend of stored reports, unknown-MAC rejection, the 05:00/17:00 schedule over a day.
+
+### D48 Site visit radio range test (owner, site visit)
+Record: interview log round 30. Setup: UNODE receiver (ESP32-C3) in the trailer, MQTT to HA; bench sender = XIAO ESP32-C3 (`firmware/node/snode_bench_c3.yaml`, report every 10 s) on USB from a laptop, 0.3 m above the ground. Labels: VERIFIED = from the raw log; UNVERIFIED = not in the log or not tested.
+- **VERIFIED (log):** 148 consecutive reports (seq 4251-4398, about 25 min, six spots) were all received: no missing number, channel 3 throughout. The only gap in the whole log is seq 4249-4250, while all four entities were unavailable for 6 min (sender reflash, per the owner's report); that is not radio loss.
+- **VERIFIED (log):** RSSI medians per spot: 1 m -39; F10-01 (about 300 ft = 91 m) -75; B -76; S (in front of the trailer) -74; shadow spot (behind a metal fence near the big shed) -82; worst spot (B again) -80. Weakest single report: -91 dBm (seq 4316, at B).
+- **Worst spot:** 20 of 20 reports (100 %) in 3 min 10 s; all 28 reports before the sender was unplugged were also delivered. **The pass mark (98 % or better over 30 min) is not demonstrated:** 30 min (about 180 reports) was not run, and 0 lost in 20 only shows loss below about 15 % at 95 % confidence (rule of three, Claude's arithmetic).
+- **Radio path (D27): N2 passes at the tested spots (provisional).** N1 has no data (the phone Wi-Fi analyzer and `esp8266-walktest.yaml` were not run), so it cannot be chosen. N2 stays the path (D46 one receiver, one path).
+- **RSSI does not follow distance** (S in front of the trailer -74; F10-01 at 91 m -75; shadow at 30 m -82). Obstacles, orientation and the trailer itself matter more, as at home (`poc-espnow-bench.md`). The design worst case of 105 m (about 344 ft) was not measured; the farthest spot given was 300 ft. VERIFIED only for the spots tested.
+- **Retries are hidden:** the bench sender retries up to 13 times per report, and the log shows only the report that got through. First-try success and retry count are unknown, and the energy budget assumes one send (UNVERIFIED).
+- **Recovery:** sender unplugged: first report back 24 s after the "go" mark (poll about 5 s; replug time not captured); channel stayed 3; the online flag did not drop; the first report repeated seq 4389 (the sender restores its counter from flash). Receiver restart: not measured. Router channel change: not done.
+- **Weak-radio threshold (D18): keep -85 dBm, 3 reports in a row** (UNVERIFIED for the real node). In the log the longest run of reports below -85 was 2, so this rule would not have fired in the test; 13 of 148 single reports were below -85, 3 below -88, 1 below -90. The home bench put the link edge near -93 dBm (`poc-espnow-bench.md`): -85 leaves about 8 dB of warning, the -92 proposed in the owner's report about 1 dB. Re-set after real-node data (case, antenna, 2 reports a day). The HA package placeholder is already -85 (farm automation repo, `farm_unode_monitor.yaml`), so no change there.
+- **Not tested:** the real node (case, antenna, RTC wake), winter, the 105 m corner, 30 min at the worst spot, router channel change, receiver restart, direct Wi-Fi (N1), S at its far corner. The XIAO's antenna state and the laptop distance are not recorded (open question 10).
 
 HA side: see `docs/06-ha-note.md`. Spec: `docs/04-spec.md`. POC: `docs/05-poc-plan.md`.

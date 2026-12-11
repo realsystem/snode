@@ -498,4 +498,4 @@ Owner's answers:
 2. The gap at 02:49 PM was a restart (owner; which device restarted was not stated).
 3. The XIAO's external antenna was attached. The laptop was in the backpack and the sender was on the end of the USB cable (cable length and sender-to-body distance not given).
 4. The ESP-NOW check counts as T11 item 4 (owner decision). It gives no direct Wi-Fi (N1) data; N1 stays UNVERIFIED.
-Open: which device restarted at 02:49 PM: the sender, the receiver or HA?
+5. (follow-up) Both the receiver and the sender restarted at 02:49 PM (owner). So the 6 min 8 s of unavailable entities and the missing seq 4249-4250 are not a clean receiver-restart recovery time: the sender was restarted or reflashed in the same period. The planned receiver-restart step (unplug 60 s, sender running) is still not measured.

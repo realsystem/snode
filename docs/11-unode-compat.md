@@ -24,7 +24,7 @@ but must stay compatible. UNODE repo: https://github.com/realsystem/unode (its c
 | 0x81 | receiver → node | SNODE | Time + next wake reply |
 | 0x10 | node → receiver | UNODE | Generator report, 26 bytes; bench-verified 2026-12-04 with the UNODE receiver ([UNODE generator-node.md §9](https://github.com/realsystem/unode/blob/main/docs/generator-node.md)) |
 | 0x11 | node → receiver | UNODE | Pump report, 28 bytes, **proposed** ([UNODE pump-node.md §8](https://github.com/realsystem/unode/blob/main/docs/pump-node.md)) |
-| 0x12 | node → receiver | UNODE | Generator shed tanks (two propane tanks + shed temperature), 26 bytes, **proposed** ([UNODE shed-tanks.md §5](https://github.com/realsystem/unode/blob/main/docs/shed-tanks.md)) |
+| 0x12 | node → receiver | UNODE | Generator shed tanks (two propane tanks), 24 bytes, **proposed** ([UNODE shed-tanks.md §5](https://github.com/realsystem/unode/blob/main/docs/shed-tanks.md)) |
 | 0x13–0x1F | node → receiver | UNODE | Reserved |
 | 0x90 | receiver → node | UNODE | Generator reply, 12 bytes: `[0x90, 1, 'G', node, UTC now (4), next heartbeat UTC (4)]`, sent as a broadcast; bench-verified 2026-12-04 |
 | 0x91 | receiver → node | UNODE | Pump reply, 11 bytes (boot id and seq echo, UTC now, channel), **proposed** |
